@@ -1,0 +1,27 @@
+name: Build ISO
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [build.sh, .github/workflows/build-iso.yml]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/share/swift
+      - uses: actions/checkout@v4
+      - name: Build
+        run: sudo WORK_DIR=/mnt/vaultos OUTPUT_ISO="$PWD/VaultOS-22.3.iso" bash build.sh
+      - name: Split (release files must be under 2 GB)
+        run: |
+          split -b 1900M VaultOS-22.3.iso VaultOS.part-
+          sha256sum VaultOS-22.3.iso > VaultOS.sha256
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          files: |
+            VaultOS.part-*
+            VaultOS.sha256
